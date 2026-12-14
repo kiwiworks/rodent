@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"go.uber.org/fx"
 	"go.uber.org/zap"
@@ -39,8 +40,9 @@ func New(params Params) *Server {
 	}
 	server := &Server{
 		server: http.Server{
-			Addr:    string(addr),
-			Handler: params.Router.mux,
+			Addr:              string(addr),
+			Handler:           params.Router.mux,
+			ReadHeaderTimeout: 15 * time.Second,
 		},
 		router: params.Router,
 	}

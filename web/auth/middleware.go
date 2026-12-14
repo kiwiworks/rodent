@@ -45,10 +45,10 @@ func (m *Middleware) Middleware(ctx huma.Context, next func(ctx huma.Context)) {
 		return
 	}
 
-	// Try each security requirement (OR logic)
+	// Try each security requirement (OR logic across entries; AND within one).
+	insufficientScope := false
 	for _, security := range op.Security {
 		for name, scopes := range security {
-			_ = scopes
 			provider, exists := m.providers[name]
 			if !exists {
 				log.Error("operation defines a security scheme that is not supported: (missing provider)", zap.String("provider.name", name))
@@ -58,13 +58,22 @@ func (m *Middleware) Middleware(ctx huma.Context, next func(ctx huma.Context)) {
 
 			user, err := provider.UserResolver(ctx)
 			if err == nil {
-				log.Info("authentication succeeded", zap.String("provider.name", name), zap.String("user.firstName", user.Firstname))
+				if len(scopes) > 0 && !user.HasAllScopes(scopes) {
+					insufficientScope = true
+					continue
+				}
+				log.Info("authentication succeeded", zap.String("provider.name", name), zap.String("user.id", user.ProviderId))
 				// Success! Use this authentication method
 				next(huma.WithContext(ctx, InjectUser(ctx.Context(), user)))
 				return
 			}
 			// Continue to try other authentication methods
 		}
+	}
+
+	if insufficientScope {
+		m.writeError(ctx, 403, "insufficient scope", nil)
+		return
 	}
 
 	// All authentication methods failed

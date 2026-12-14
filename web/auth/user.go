@@ -15,6 +15,33 @@ type ResolvedUser struct {
 	IsEmailVerified bool
 	Avatar          string
 	IsAdmin         bool
+	TenantID        string
+	Actor           string
+	Scopes          []string
+	Claims          map[string]any
+}
+
+// HasScope reports whether the resolved user holds the named OAuth scope.
+func (r *ResolvedUser) HasScope(scope string) bool {
+	if r == nil {
+		return false
+	}
+	for _, s := range r.Scopes {
+		if s == scope {
+			return true
+		}
+	}
+	return false
+}
+
+// HasAllScopes reports whether the resolved user holds every required scope.
+func (r *ResolvedUser) HasAllScopes(required []string) bool {
+	for _, req := range required {
+		if !r.HasScope(req) {
+			return false
+		}
+	}
+	return true
 }
 
 func (r *ResolvedUser) ProviderUUID() uuid.UUID {

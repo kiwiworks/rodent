@@ -19,12 +19,12 @@ func Is(err, target error) bool {
 }
 
 func Newf(format string, values ...any) error {
-	return errors.New(fmt.Sprintf(format, values...))
+	return fmt.Errorf(format, values...)
 }
 
 func Wrapf(err error, format string, values ...any) error {
 	if err == nil {
-		return Newf(fmt.Sprintf(format, values...))
+		return fmt.Errorf(format, values...)
 	}
 	caller, file, line, ok := runtime.Caller(1)
 	if !ok {
